@@ -38,6 +38,7 @@ Only clone or download the repo if you know what you do!
 - Update density hoe code and rendering for 7 Days to Die V3.4
 - Update V3.4 XML configs and fix hoe ToolCategory
 - Fill missing localization translations
+- Guard density hoe previews from missing prefabs
 
 ### Version 0.6.1
 

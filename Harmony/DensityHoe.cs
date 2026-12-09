@@ -111,9 +111,12 @@ public class DensityHoe : IModApi
                 // Update the color for the wire-frame
                 // For now we always have the same color
                 // Might see some use-case in the future
-                foreach (Renderer child in __instance.transformFocusCubePrefab?
-                            .GetComponentsInChildren<Renderer>())
-                    child.material.SetColor("_Color", Color.green);
+                if (__instance.transformFocusCubePrefab != null)
+                {
+                    foreach (Renderer child in __instance.transformFocusCubePrefab
+                                .GetComponentsInChildren<Renderer>())
+                        child.material.SetColor("_Color", Color.green);
+                }
             }
             else
             {
