@@ -54,7 +54,9 @@
 				<property name="DamageBlock" value="1"/>
 				<property name="Sound_start" value="swoosh"/>
 				<property name="SoundHoe" value="ImpactSurface/metalhitearth"/>
-				<property name="ToolCategory.cropHarvest" value="1" param1="1"/>
+				<property class="ToolCategory">
+					<property name="harvestingTools" value="1" param1="1"/>
+				</property>
 				<property name="UseGrazingHits" value="true"/>
 				<property name="GrazeStart" value=".5"/>
 				<property name="GrazeEnd" value=".55"/>
@@ -75,7 +77,9 @@
 				<property name="DamageBlock" value="1"/>
 				<property name="Sound_start" value="swoosh"/>
 				<property name="SoundHoe" value="repair_block"/>
-				<property name="ToolCategory.cropHarvest" value="1" param1="1"/>
+				<property class="ToolCategory">
+					<property name="harvestingTools" value="1" param1="1"/>
+				</property>
 				<property name="UseGrazingHits" value="true"/>
 				<property name="GrazeStart" value=".5"/>
 				<property name="GrazeEnd" value=".55"/>

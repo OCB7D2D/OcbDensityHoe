@@ -36,7 +36,7 @@ Only clone or download the repo if you know what you do!
 
 - Use SDK-style MSBuild; derive versions from ModInfo.xml and rebuild on changes
 - Update density hoe code and rendering for 7 Days to Die V3.4
-- Update V3.4 XML configs
+- Update V3.4 XML configs and fix hoe ToolCategory
 - Fill missing localization translations
 
 ### Version 0.6.1
