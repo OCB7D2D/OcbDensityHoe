@@ -39,6 +39,7 @@ Only clone or download the repo if you know what you do!
 - Update V3.4 XML configs and fix hoe ToolCategory
 - Fill missing localization translations
 - Guard density hoe previews from missing prefabs
+- Validate density hoe requests on the server
 
 ### Version 0.6.1
 

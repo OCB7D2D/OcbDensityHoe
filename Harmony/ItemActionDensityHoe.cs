@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using UnityEngine.Scripting;
 
 public class ItemActionDensityHoe : ItemActionDynamicMelee
 {
@@ -30,8 +31,8 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         bool isGrazingHit)
     {
         var invData = action.invData;
-        if (IsHitValid(invData, hitInfo, out sbyte density))
-            if (ExecuteDensityHoe(invData, hitInfo, density)) return;
+        if (IsHitValid(invData, hitInfo, out _))
+            if (ExecuteDensityHoe(invData, hitInfo, action.indexInEntityOfAction)) return;
         base.hitTarget(action, hitInfo, isGrazingHit);
     }
 
@@ -72,56 +73,64 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
     private bool ExecuteDensityHoe(
         ItemInventoryData invData,
         WorldRayHitInfo hitInfo,
-        sbyte hitDensity)
+        int actionIndex)
     {
-        // Accumulate all block changes
-        List<BlockChangeInfo> changes =
-            new List<BlockChangeInfo>();
+        Vector3i position = hitInfo.hit.blockPos;
+        List<BlockChangeInfo> changes = BuildDensityChanges(
+            invData.world, invData.holdingEntity, position);
+        if (changes.Count == 0) return true;
 
-        // Check if modifier is pressed?
-        // ToDo: make this configurable?
-        // Input.GetKey(KeyCode.LeftShift);
+        if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+        {
+            invData.world.SetBlocksRPC(changes);
+        }
+        else
+        {
+            NetPackageOcbDensityHoe request =
+                NetPackageManager.GetPackage<NetPackageOcbDensityHoe>()
+                    .Setup(invData.holdingEntity.entityId, actionIndex, position);
+            SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(request);
+        }
 
-        Vector3i pos = hitInfo.hit.blockPos;
-        BlockValue BV = hitInfo.hit.blockValue;
+        if (SoundHoe != null)
+            invData.holdingEntity.PlayOneShot(SoundHoe);
 
-        // Prepare for averaging also target block
+        return true;
+    }
+
+    private List<BlockChangeInfo> BuildDensityChanges(
+        World world, EntityAlive holdingEntity, Vector3i position)
+    {
+        List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
+        BlockValue BV = world.GetBlock(position);
+
         if (ActionType == DensityAction.LevelAray)
         {
-            changes.Add(new BlockChangeInfo(new BlockValueRef(pos), BV,
-                invData.world.GetDensity(pos.x, pos.y, pos.z)));
+            changes.Add(new BlockChangeInfo(new BlockValueRef(position), BV,
+                world.GetDensity(position.x, position.y, position.z)));
         }
 
-        // Add direct neighbours for potential leveling
-        GatherNeighbours(invData.world, pos + Vector3i.forward,
-            ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, pos + Vector3i.right,
-            ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, pos + Vector3i.back,
-            ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, pos + Vector3i.left,
-            ref changes, ActionType == DensityAction.FillDensity);
+        GatherNeighbours(world, position + Vector3i.forward, ref changes,
+            ActionType == DensityAction.FillDensity);
+        GatherNeighbours(world, position + Vector3i.right, ref changes,
+            ActionType == DensityAction.FillDensity);
+        GatherNeighbours(world, position + Vector3i.back, ref changes,
+            ActionType == DensityAction.FillDensity);
+        GatherNeighbours(world, position + Vector3i.left, ref changes,
+            ActionType == DensityAction.FillDensity);
 
-        // Also add diagonal blocks for leveling area if crouching
-        var player = invData.holdingEntity as EntityPlayerLocal;
-        if ((bool)player?.vp_FPController?.Player?.Crouch.Active)
+        if (holdingEntity.IsCrouching)
         {
-            GatherNeighbours(invData.world,
-                pos + Vector3i.forward + Vector3i.right, ref changes,
-                ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world,
-                pos + Vector3i.back + Vector3i.right, ref changes,
-                ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world,
-                pos + Vector3i.back + Vector3i.left, ref changes,
-                ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world,
-                pos + Vector3i.forward + Vector3i.left, ref changes,
-                ActionType == DensityAction.FillDensity);
+            GatherNeighbours(world, position + Vector3i.forward + Vector3i.right,
+                ref changes, ActionType == DensityAction.FillDensity);
+            GatherNeighbours(world, position + Vector3i.back + Vector3i.right,
+                ref changes, ActionType == DensityAction.FillDensity);
+            GatherNeighbours(world, position + Vector3i.back + Vector3i.left,
+                ref changes, ActionType == DensityAction.FillDensity);
+            GatherNeighbours(world, position + Vector3i.forward + Vector3i.left,
+                ref changes, ActionType == DensityAction.FillDensity);
         }
 
-        // Now average all densities for level action
-        // ToDo: implement better 2x2 sampling average?
         if (ActionType == DensityAction.LevelAray)
         {
             int sum = 0;
@@ -140,7 +149,6 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
             else changes[0].density = (sbyte)density;
         }
 
-        // Allow adjacent blocks to gain density to fill
         if (ActionType == DensityAction.FillDensity)
         {
             foreach (var change in changes)
@@ -149,13 +157,52 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
                     + /* MarchingCubes.DensityTerrainHi */ -55) / 2);
         }
 
-        if (changes.Count > 0) invData.
-            world.SetBlocksRPC(changes);
+        return changes;
+    }
 
-        if (changes.Count > 0 && SoundHoe != null)
-            invData.holdingEntity.PlayOneShot(SoundHoe);
+    public void ApplyServerRequest(
+        World world,
+        GameManager gameManager,
+        EntityPlayer player,
+        int actionIndex,
+        Vector3i position,
+        PlatformUserIdentifierAbs persistentPlayerId)
+    {
+        if (world == null || world.ChunkCache == null || gameManager == null ||
+            player == null || player.inventory == null || actionIndex < 0 || actionIndex >= 3)
+            return;
 
-        return true;
+        ItemClass heldItem = player.inventory.holdingItem;
+        ItemInventoryData invData = player.inventory.holdingItemData;
+        if (heldItem == null || heldItem.Actions == null || invData == null ||
+            actionIndex >= heldItem.Actions.Length ||
+            !(heldItem.Actions[actionIndex] is ItemActionDensityHoe) ||
+            actionIndex >= invData.actionData.Count)
+            return;
+
+        ItemActionDensityHoe action = heldItem.Actions[actionIndex]
+            as ItemActionDensityHoe;
+        ItemActionData actionData = invData.actionData[actionIndex];
+        if (actionData == null || actionData.invData != invData ||
+            actionData.indexInEntityOfAction != actionIndex ||
+            !action.IsServerTargetValid(invData, actionData, position))
+            return;
+
+        List<BlockChangeInfo> changes = action.BuildDensityChanges(
+            world, player, position);
+        if (changes.Count > 0)
+            gameManager.SetBlocksRPC(changes, persistentPlayerId);
+    }
+
+    private bool IsServerTargetValid(
+        ItemInventoryData invData,
+        ItemActionData actionData,
+        Vector3i position)
+    {
+        WorldRayHitInfo serverHit = GetExecuteActionTarget(actionData);
+        return serverHit != null &&
+            IsHitValid(invData, serverHit, out _) &&
+            serverHit.hit.blockPos.Equals(position);
     }
 
     private void GatherNeighbours(World world,
@@ -220,5 +267,63 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
 
     private bool IsHitValid(ItemActionData action)
         => IsHitValid(action, out sbyte _);
+}
 
+[Preserve]
+public class NetPackageOcbDensityHoe : NetPackage
+{
+    private int entityId;
+    private int actionIndex;
+    private Vector3i blockPosition;
+
+    public override NetPackageDirection PackageDirection =>
+        NetPackageDirection.ToServer;
+
+    public NetPackageOcbDensityHoe Setup(
+        int _entityId, int _actionIndex, Vector3i _blockPosition)
+    {
+        entityId = _entityId;
+        actionIndex = _actionIndex;
+        blockPosition = _blockPosition;
+        return this;
+    }
+
+    public override void read(PooledBinaryReader reader)
+    {
+        entityId = reader.ReadInt32();
+        actionIndex = reader.ReadInt32();
+        blockPosition = new Vector3i(
+            reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+    }
+
+    public override void write(PooledBinaryWriter writer)
+    {
+        base.write(writer);
+        ((System.IO.BinaryWriter)writer).Write(entityId);
+        ((System.IO.BinaryWriter)writer).Write(actionIndex);
+        ((System.IO.BinaryWriter)writer).Write(blockPosition.x);
+        ((System.IO.BinaryWriter)writer).Write(blockPosition.y);
+        ((System.IO.BinaryWriter)writer).Write(blockPosition.z);
+    }
+
+    public override void ProcessPackage(World world, GameManager callbacks)
+    {
+        if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer ||
+            Sender == null || !ValidEntityIdForSender(entityId) ||
+            world == null || world.ChunkCache == null || callbacks == null)
+            return;
+
+        EntityPlayer player = world.GetEntity(entityId) as EntityPlayer;
+        if (player == null || player.inventory == null || Sender.PlatformId == null)
+            return;
+
+        ItemClass heldItem = player.inventory.holdingItem;
+        if (heldItem == null || heldItem.Actions == null || actionIndex < 0 ||
+            actionIndex >= heldItem.Actions.Length ||
+            !(heldItem.Actions[actionIndex] is ItemActionDensityHoe action))
+            return;
+
+        action.ApplyServerRequest(world, callbacks, player, actionIndex,
+            blockPosition, Sender.PlatformId);
+    }
 }
