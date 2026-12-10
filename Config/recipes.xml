@@ -1,4 +1,4 @@
-<configs patcher-version="6">
+<configs patcher-version="8">
 
 	<modinc path="recipes.v3.xml"/>
 

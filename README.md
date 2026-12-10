@@ -40,6 +40,7 @@ Only clone or download the repo if you know what you do!
 - Fill missing localization translations
 - Guard density hoe previews from missing prefabs
 - Validate density hoe requests on the server
+- Update XML patcher v8 with strict conditions and bounded includes
 
 ### Version 0.6.1
 

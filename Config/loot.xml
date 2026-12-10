@@ -1,4 +1,4 @@
-﻿<configs patcher-version="6">
+﻿<configs patcher-version="8">
 
 	<append xpath="/lootcontainers/lootgroup[item[@name='meleeToolShovelT1IronShovel']]">
 
