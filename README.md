@@ -12,8 +12,10 @@ Needs to be installed client and server side. And both need
 EAC (Easy Anti-Cheat) to be turned off! There is no server-side
 only version of this mod as it contains custom code.
 
-Mod is compatible with Undead Legacy OOTB, but you must rename the
-mod folder to e.g. `zOcbDensityHoe` to load it after Undead Legacy.
+Mod is not tested with or made compatible with overhaul mods like
+Undead Legacy, Darkness Falls, Afterlife or The Asylum (a warning
+is logged if one of them is detected). Older compatibility variants
+can be recovered from the git history.
 
 [![GitHub CI Compile Status][4]][3]
 
@@ -34,6 +36,7 @@ Only clone or download the repo if you know what you do!
 
 - Use SDK-style MSBuild; derive versions from ModInfo.xml and rebuild on changes
 - Update density hoe code and rendering for 7 Days to Die V3.4
+- Update V3.4 XML configs
 
 ### Version 0.6.1
 

@@ -1,28 +1,21 @@
 <configs patcher-version="6">
 
-  <!-- 	<setattribute xpath="/items/item[@name='meleeToolFarmT1IronHoe']/property[@name='CreativeMode']" name="value">Player</setattribute> -->
+	<!-- 	<setattribute xpath="/items/item[@name='meleeToolFarmT1IronHoe']/property[@name='CreativeMode']" name="value">Player</setattribute> -->
 
-  <modif condition="UndeadLegacy_CoreModule">
-    <modinc path="items.a20.xml"/>
-    <modinc path="items.a20.ulm.xml"/>
-  </modif>
-  <modelsif condition="DarknessFallsCore">
-    <!-- unlock item via iron tool schematics -->
-    <!-- include the main item -->
-    <modinc path="items.a21.xml"/>
-    <modinc path="items.a21.df.xml"/>
-  </modelsif>
-  <modelsif condition="Afterlife">
-    <modinc path="items.a21.xml"/>
-    <modinc path="items.v1.al.xml"/>
-  </modelsif>
-  <modelsif condition="TheAsylumCore">
-    <modinc path="items.a21.xml"/>
-    <modinc path="items.v2.ay.xml"/>
-  </modelsif>
-  <modelse>
-    <!-- include the main item -->
-    <modinc path="items.a21.xml"/>
-  </modelse>
+	<modif condition="UndeadLegacy_CoreModule">
+		<echo warn="DensityHoe: Not tested with or made compatible with Undead Legacy"/>
+	</modif>
+	<modif condition="DarknessFallsCore">
+		<echo warn="DensityHoe: Not tested with or made compatible with Darkness Falls"/>
+	</modif>
+	<modif condition="Afterlife">
+		<echo warn="DensityHoe: Not tested with or made compatible with Afterlife"/>
+	</modif>
+	<modif condition="TheAsylumCore">
+		<echo warn="DensityHoe: Not tested with or made compatible with The Asylum"/>
+	</modif>
+
+	<!-- include the main item -->
+	<modinc path="items.v3.xml"/>
 
 </configs>

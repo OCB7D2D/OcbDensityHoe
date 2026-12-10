@@ -1,21 +1,5 @@
 <configs patcher-version="6">
 
-  <modif condition="UndeadLegacy_CoreModule">
-    <modinc path="recipes.a20.ulm.xml"/>
-  </modif>
-  <modelsif condition="DarknessFallsCore">
-    <modinc path="recipes.a21.df.xml"/>
-  </modelsif>
-  <modelsif condition="Afterlife">
-    <modinc path="recipes.v1.al.xml"/>
-  </modelsif>
-  <modelsif condition="TheAsylumCore">
-    <modinc path="recipes.v2.xml"/>
-  </modelsif>
-  <modelse>
-    <modinc path="recipes.a21.xml"/>
-    <!-- ToDo: Needs to be tested first -->
-    <!-- <modinc path="recipes.v2.xml"/> -->
-  </modelse>
+	<modinc path="recipes.v3.xml"/>
 
 </configs>
