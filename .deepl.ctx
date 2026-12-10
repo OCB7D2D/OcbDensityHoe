@@ -1,0 +1,5 @@
+This 7 Days to Die mod adds a Leveling Hoe for smoothing terrain and filling gaps against eligible solid blocks and shapes. Primary action gradually smooths terrain density toward the neighboring average; secondary action gradually fills terrain around eligible neighboring solids, rather than copying the center block's density. Standing considers the four direct neighbors; crouching also includes the four corners, giving a 3x3 area.
+
+Use consistent, natural game terms for terrain, density, blocks, primary and secondary actions, and crouching. The action overlays are narrow, two-line UI labels, so keep them brief. Preserve literal \n line breaks and any placeholders or formatting exactly. Eligible means compatible with this tool, not physically propped up.
+
+German game wording: Die Nivellierhacke glättet das Gelände und füllt Lücken an geeigneten Blöcken. Ducken vergrößert den Bereich. Einen 3x3-Bereich ebnen. Aufstehen für kleineren Bereich. Address the player informally and use Nivellierhacke consistently.
