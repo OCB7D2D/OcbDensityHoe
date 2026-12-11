@@ -136,7 +136,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
             int sum = 0;
             foreach (var change in changes)
                 sum += change.density;
-            float avg = sum / changes.Count;
+            float avg = sum / (float)changes.Count;
             foreach (var change in changes)
             {
                 change.density = (sbyte)(0.35f * avg
