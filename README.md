@@ -30,6 +30,10 @@ Only clone or download the repo if you know what you do!
 
 ## Changelog
 
+### Unreleased
+
+- Use SDK-style MSBuild; derive versions from ModInfo.xml and rebuild on changes
+
 ### Version 0.6.1
 
 - Add compatibility for Asylum Overhaul
