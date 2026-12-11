@@ -33,6 +33,7 @@ Only clone or download the repo if you know what you do!
 ### Unreleased
 
 - Use SDK-style MSBuild; derive versions from ModInfo.xml and rebuild on changes
+- Update density hoe for 7 Days to Die V3.4
 
 ### Version 0.6.1
 

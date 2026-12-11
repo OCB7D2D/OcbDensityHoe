@@ -61,7 +61,6 @@ public class DensityHoe : IModApi
             MethodDestroyPreview.Invoke(__instance, null);
             Object.DestroyImmediate(___previewMaterial);
 
-            int clrIdx = _hitInfo.hit.clrIdx;
             Vector3i blockPos = _hitInfo.hit.blockPos;
             BlockValue BV = _hitInfo.hit.blockValue;
 
@@ -79,7 +78,7 @@ public class DensityHoe : IModApi
 
             // Get density to determine wireframe height
             // May also be used to decide if hit is valid
-            var density = _world.GetDensity(clrIdx, blockPos);
+            var density = _world.GetDensity(blockPos.x, blockPos.y, blockPos.z);
 
             // Play safe to check for existence first
             if (___transformWireframeCube != null)

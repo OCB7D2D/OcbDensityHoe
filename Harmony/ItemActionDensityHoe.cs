@@ -30,8 +30,8 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         bool isGrazingHit)
     {
         var invData = action.invData;
-        if (IsHitValid(invData, out sbyte density))
-            if (ExecuteDensityHoe(invData, density)) return;
+        if (IsHitValid(invData, hitInfo, out sbyte density))
+            if (ExecuteDensityHoe(invData, hitInfo, density)) return;
         base.hitTarget(action, hitInfo, isGrazingHit);
     }
 
@@ -49,7 +49,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         out float _perc,
         out string _text)
     {
-        if (IsHitValid(action.invData, out sbyte density))
+        if (IsHitValid(action, out sbyte density))
         {
             _text = Localization.Get(IsPlayerCrouching(action.invData)
                 ? "ttDensityHoeActionCrouched" : "ttDensityHoeAction");
@@ -71,11 +71,9 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
     // Return `true` if action was executed
     private bool ExecuteDensityHoe(
         ItemInventoryData invData,
+        WorldRayHitInfo hitInfo,
         sbyte hitDensity)
     {
-
-        var hitInfo = invData.hitInfo;
-
         // Accumulate all block changes
         List<BlockChangeInfo> changes =
             new List<BlockChangeInfo>();
@@ -84,41 +82,40 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         // ToDo: make this configurable?
         // Input.GetKey(KeyCode.LeftShift);
 
-        int clrIdx = hitInfo.hit.clrIdx;
         Vector3i pos = hitInfo.hit.blockPos;
         BlockValue BV = hitInfo.hit.blockValue;
 
         // Prepare for averaging also target block
         if (ActionType == DensityAction.LevelAray)
         {
-            changes.Add(new BlockChangeInfo(clrIdx, pos, BV,
-                invData.world.GetDensity(clrIdx, pos)));
+            changes.Add(new BlockChangeInfo(new BlockValueRef(pos), BV,
+                invData.world.GetDensity(pos.x, pos.y, pos.z)));
         }
 
         // Add direct neighbours for potential leveling
-        GatherNeighbours(invData.world, clrIdx, pos + Vector3i.forward,
+        GatherNeighbours(invData.world, pos + Vector3i.forward,
             ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, clrIdx, pos + Vector3i.right,
+        GatherNeighbours(invData.world, pos + Vector3i.right,
             ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, clrIdx, pos + Vector3i.back,
+        GatherNeighbours(invData.world, pos + Vector3i.back,
             ref changes, ActionType == DensityAction.FillDensity);
-        GatherNeighbours(invData.world, clrIdx, pos + Vector3i.left,
+        GatherNeighbours(invData.world, pos + Vector3i.left,
             ref changes, ActionType == DensityAction.FillDensity);
 
         // Also add diagonal blocks for leveling area if crouching
         var player = invData.holdingEntity as EntityPlayerLocal;
         if ((bool)player?.vp_FPController?.Player?.Crouch.Active)
         {
-            GatherNeighbours(invData.world, clrIdx,
+            GatherNeighbours(invData.world,
                 pos + Vector3i.forward + Vector3i.right, ref changes,
                 ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world, clrIdx,
+            GatherNeighbours(invData.world,
                 pos + Vector3i.back + Vector3i.right, ref changes,
                 ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world, clrIdx,
+            GatherNeighbours(invData.world,
                 pos + Vector3i.back + Vector3i.left, ref changes,
                 ActionType == DensityAction.FillDensity);
-            GatherNeighbours(invData.world, clrIdx,
+            GatherNeighbours(invData.world,
                 pos + Vector3i.forward + Vector3i.left, ref changes,
                 ActionType == DensityAction.FillDensity);
         }
@@ -162,7 +159,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
     }
 
     private void GatherNeighbours(World world,
-        int clrIdx, Vector3i position,
+        Vector3i position,
         ref List<BlockChangeInfo> changes,
         bool isFillAction)
     {
@@ -175,10 +172,10 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         if (!isFillAction && !isTerrain) return;
         // Check if block supports terrain leveling
         if (!IsDensitySupported(BV.Block)) return;
-        sbyte density = world.GetDensity(clrIdx, position);
+        sbyte density = world.GetDensity(position.x, position.y, position.z);
         // density = (sbyte)((density + MarchingCubes.DensityTerrainHi) / 2);
-        // if (isFillAction && world.GetDensity(clrIdx, position) < density) return;
-        changes.Add(new BlockChangeInfo(position, BV, density));
+        // if (isFillAction && world.GetDensity(position.x, position.y, position.z) < density) return;
+        changes.Add(new BlockChangeInfo(new BlockValueRef(position), BV, density));
     }
 
     private static bool IsDensitySupported(Block block)
@@ -194,20 +191,21 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
             block.blockMaterial.FertileLevel > 15 */;
     }
 
-    private bool IsHitValid(ItemInventoryData invData, out sbyte density)
+    private bool IsHitValid(
+        ItemInventoryData invData,
+        WorldRayHitInfo hitInfo,
+        out sbyte density)
     {
         density = MarchingCubes.DensityAir;
-        WorldRayHitInfo hitInfo = invData.hitInfo;
         // Check for overall hit validity
         if (!hitInfo.bHitValid) return false;
         // Only works for terrain and blocks (with density)
         if (!GameUtils.IsBlockOrTerrain(hitInfo.tag)) return false;
         // Get additional info from structs
-        int clrIdx = hitInfo.hit.clrIdx;
         Vector3i pos = hitInfo.hit.blockPos;
         BlockValue BV = hitInfo.hit.blockValue;
         // Allow action for blocks with density and for all terrain
-        density = invData.world.GetDensity(clrIdx, pos);
+        density = invData.world.GetDensity(pos.x, pos.y, pos.z);
         if (density >= 0 || !BV.Block.shape.IsTerrain()) return false;
         // Check below will allow spreading density over blocks
         // Note: disabled since cheasy and doesn't always work
@@ -217,7 +215,10 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         return hitInfo.hit.distanceSq <= BlockRange * BlockRange;
     }
 
+    private bool IsHitValid(ItemActionData action, out sbyte density)
+        => IsHitValid(action.invData, action.GetUpdatedHitInfo(), out density);
+
     private bool IsHitValid(ItemActionData action)
-        => IsHitValid(action.invData, out sbyte _);
+        => IsHitValid(action, out sbyte _);
 
 }
