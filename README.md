@@ -39,7 +39,7 @@ Only clone or download the repo if you know what you do!
 - Update V3.4 XML configs and fix hoe ToolCategory
 - Fill missing localization translations
 - Guard previews and avoid per-frame material instances
-- Validate density hoe requests on the server
+- Validate hoe requests server-side, reject replays, and skip unchanged updates
 - Update XML patcher v8 with strict conditions and bounded includes
 - Improve terrain density averaging precision
 

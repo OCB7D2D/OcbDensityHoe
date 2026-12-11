@@ -1,8 +1,12 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Scripting;
 
 public class ItemActionDensityHoe : ItemActionDynamicMelee
 {
+    private static readonly Dictionary<long, float> AppliedAttackTimes =
+        new Dictionary<long, float>();
+
     public enum DensityAction : byte
     {
         LevelAray,
@@ -92,7 +96,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(request);
         }
 
-        if (SoundHoe != null)
+        if (!string.IsNullOrEmpty(SoundHoe))
             invData.holdingEntity.PlayOneShot(SoundHoe);
 
         return true;
@@ -157,6 +161,15 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
                     + /* MarchingCubes.DensityTerrainHi */ -55) / 2);
         }
 
+        for (int i = changes.Count - 1; i >= 0; i--)
+        {
+            BlockChangeInfo change = changes[i];
+            if (!change.blockValueRef.TryGetBlockPos(out Vector3i changePosition) ||
+                world.GetDensity(changePosition.x, changePosition.y, changePosition.z)
+                    == change.density)
+                changes.RemoveAt(i);
+        }
+
         return changes;
     }
 
@@ -169,7 +182,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         PlatformUserIdentifierAbs persistentPlayerId)
     {
         if (world == null || world.ChunkCache == null || gameManager == null ||
-            player == null || player.inventory == null || actionIndex < 0 || actionIndex >= 3)
+            player == null || player.inventory == null || actionIndex < 0)
             return;
 
         ItemClass heldItem = player.inventory.holdingItem;
@@ -183,10 +196,23 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         ItemActionDensityHoe action = heldItem.Actions[actionIndex]
             as ItemActionDensityHoe;
         ItemActionData actionData = invData.actionData[actionIndex];
-        if (actionData == null || actionData.invData != invData ||
+        if (!(actionData is ItemActionDynamicMelee.ItemActionDynamicMeleeData meleeData) ||
+            !meleeData.Attacking || meleeData.HasReleased ||
+            Time.time - meleeData.lastUseTime > meleeData.attackTime + 0.5f ||
+            !player.IsAttackValid() ||
+            actionData.invData != invData ||
             actionData.indexInEntityOfAction != actionIndex ||
             !action.IsServerTargetValid(invData, actionData, position))
             return;
+
+        long attackKey = ((long)player.entityId << 32) | (uint)actionIndex;
+        lock (AppliedAttackTimes)
+        {
+            if (AppliedAttackTimes.TryGetValue(attackKey, out float appliedTime) &&
+                appliedTime == meleeData.lastUseTime)
+                return;
+            AppliedAttackTimes[attackKey] = meleeData.lastUseTime;
+        }
 
         List<BlockChangeInfo> changes = action.BuildDensityChanges(
             world, player, position);
@@ -232,9 +258,9 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         string shape = block.GetAutoShapeShapeName();
         // Log.Out(" Check Block {0} ({1})", name, shape);
         if (shape != null && shape.StartsWith("cube")) return true;
-        return name.StartsWith("farmPlotBlock") ||
+        return name != null && (name.StartsWith("farmPlotBlock") ||
             name.EqualsCaseInsensitive("glassBusinessBlock") ||
-            block.Properties.GetBool("DensitySupport") /* ||
+            block.Properties.GetBool("DensitySupport")) /* ||
             block.blockMaterial.FertileLevel > 15 */;
     }
 
