@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
@@ -39,27 +38,17 @@ public class DensityHoe : IModApi
     public class RenderDisplacedCube_Update0
     {
 
-        private static readonly MethodInfo MethodDestroyPreview =
-            AccessTools.Method(typeof(RenderDisplacedCube), "DestroyPreview");
-
         public static bool Prefix(
-            ref World _world,
-            ref EntityAlive _player,
-            ref WorldRayHitInfo _hitInfo,
-            RenderDisplacedCube __instance,
-            ref Bounds ___localPos,
-            ref Vector3 ___multiDim,
-            ref float ___lastTimeFocusTransformMoved,
-            ref Transform ___transformFocusCubePrefab,
-            ref Transform ___transformWireframeCube,
-            ref Material ___previewMaterial)
+            World _world,
+            EntityAlive _player,
+            WorldRayHitInfo _hitInfo,
+            RenderDisplacedCube __instance)
         {
-
             // Do some cleanups we seen on original code
             // Not exactly sure what it does, but seems to
             // be safer to keep these than to skip them
-            MethodDestroyPreview.Invoke(__instance, null);
-            Object.DestroyImmediate(___previewMaterial);
+            __instance.DestroyPreview();
+            Object.DestroyImmediate(__instance.previewMaterial);
 
             Vector3i blockPos = _hitInfo.hit.blockPos;
             BlockValue BV = _hitInfo.hit.blockValue;
@@ -74,37 +63,37 @@ public class DensityHoe : IModApi
             if (blockRangeSq < _hitInfo.hit.distanceSq) return true;
 
             // Update to avoid other code from thinking it's stale
-            ___lastTimeFocusTransformMoved = Time.time;
+            __instance.lastTimeFocusTransformMoved = Time.time;
 
             // Get density to determine wireframe height
             // May also be used to decide if hit is valid
             var density = _world.GetDensity(blockPos.x, blockPos.y, blockPos.z);
 
             // Play safe to check for existence first
-            if (___transformWireframeCube != null)
+            if (__instance.transformWireframeCube != null)
             {
                 // Try to scale the wireframe block to be sure it is visible
                 // Sometimes hard to get right, might need to take the adjacent
                 // terrain blocks also into account for real good results!?
                 float scale = Mathf.Min(1.75f, Mathf.Max(1.1f, 1.25f * density / -50));
-                ___transformWireframeCube.position = blockPos - Origin.position
+                __instance.transformWireframeCube.position = blockPos - Origin.position
                     - new Vector3(0.05f, 0.25f, 0.05f); // Adjust for paddings
-                ___transformWireframeCube.localScale = new Vector3(1.1f, scale, 1.1f);
-                ___transformWireframeCube.rotation = BV.Block.shape.GetRotation(BV);
+                __instance.transformWireframeCube.localScale = new Vector3(1.1f, scale, 1.1f);
+                __instance.transformWireframeCube.rotation = BV.Block.shape.GetRotation(BV);
             }
 
             // Play safe to check for existence first
-            if (___transformFocusCubePrefab != null)
+            if (__instance.transformFocusCubePrefab != null)
             {
-                ___transformFocusCubePrefab.localPosition = new Vector3(0.5f, 0.5f, 0.5f);
-                ___transformFocusCubePrefab.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-                ___transformFocusCubePrefab.parent = ___transformWireframeCube;
+                __instance.transformFocusCubePrefab.localPosition = new Vector3(0.5f, 0.5f, 0.5f);
+                __instance.transformFocusCubePrefab.localScale = new Vector3(1.0f, 1.0f, 1.0f);
+                __instance.transformFocusCubePrefab.parent = __instance.transformWireframeCube;
             }
 
             // Update some states, which are static for our use case
             // We only target terrain blocks, so block size is fixed
-            ___localPos = new Bounds(new Vector3(0.5f, 0.5f, 0.5f), Vector3.one);
-            ___multiDim = Vector3i.one; // Terrain blocks are never multi-dims?
+            __instance.localPos = new Vector3(0.5f, 0.5f, 0.5f);
+            __instance.multiDim = Vector3i.one; // Terrain blocks are never multi-dims?
 
             // Note: disabled as too cheasy and doesn't always work (when not dense enough)
             // We can work on focused terrain blocks or also if a block has already density.
@@ -117,20 +106,20 @@ public class DensityHoe : IModApi
             if (GameUtils.IsBlockOrTerrain(_hitInfo.tag) && BV.Block.shape.IsTerrain() && density < 0)
             {
                 // Enable the two transforms (GameObjects) to show
-                ___transformWireframeCube?.gameObject.SetActive(true);
-                ___transformFocusCubePrefab?.gameObject.SetActive(true);
+                __instance.transformWireframeCube?.gameObject.SetActive(true);
+                __instance.transformFocusCubePrefab?.gameObject.SetActive(true);
                 // Update the color for the wire-frame
                 // For now we always have the same color
                 // Might see some use-case in the future
-                foreach (Renderer child in ___transformFocusCubePrefab?
+                foreach (Renderer child in __instance.transformFocusCubePrefab?
                             .GetComponentsInChildren<Renderer>())
                     child.material.SetColor("_Color", Color.green);
             }
             else
             {
                 // Disable the two transforms to hide the helpers
-                ___transformWireframeCube?.gameObject.SetActive(false);
-                ___transformFocusCubePrefab?.gameObject.SetActive(false);
+                __instance.transformWireframeCube?.gameObject.SetActive(false);
+                __instance.transformFocusCubePrefab?.gameObject.SetActive(false);
             }
 
             // Skip original
