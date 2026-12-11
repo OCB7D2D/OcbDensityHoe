@@ -38,20 +38,32 @@ public class DensityHoe : IModApi
     public class RenderDisplacedCube_Update0
     {
 
+        private static Transform PreviewTransform;
+        private static Renderer[] PreviewRenderers;
+        private static readonly MaterialPropertyBlock PreviewPropertyBlock =
+            new MaterialPropertyBlock();
+
         public static bool Prefix(
             World _world,
             EntityAlive _player,
             WorldRayHitInfo _hitInfo,
             RenderDisplacedCube __instance)
         {
+            if (_world == null || _hitInfo == null || !(_hitInfo.bHitValid) ||
+                __instance == null)
+                return true;
+
             // Do some cleanups we seen on original code
             // Not exactly sure what it does, but seems to
             // be safer to keep these than to skip them
             __instance.DestroyPreview();
-            Object.DestroyImmediate(__instance.previewMaterial);
+            if (__instance.previewMaterial != null)
+                Object.DestroyImmediate(__instance.previewMaterial);
 
             Vector3i blockPos = _hitInfo.hit.blockPos;
             BlockValue BV = _hitInfo.hit.blockValue;
+            if (BV.Block == null)
+                return true;
 
             // Assertion used when debugging (never happened so far)
             // if (BV.rawData != _world.GetBlock(blockPos).rawData)
@@ -113,9 +125,21 @@ public class DensityHoe : IModApi
                 // Might see some use-case in the future
                 if (__instance.transformFocusCubePrefab != null)
                 {
-                    foreach (Renderer child in __instance.transformFocusCubePrefab
-                                .GetComponentsInChildren<Renderer>())
-                        child.material.SetColor("_Color", Color.green);
+                    if (PreviewTransform == null ||
+                        !ReferenceEquals(PreviewTransform, __instance.transformFocusCubePrefab) ||
+                        PreviewRenderers == null)
+                    {
+                        PreviewTransform = __instance.transformFocusCubePrefab;
+                        PreviewRenderers = __instance.transformFocusCubePrefab
+                            .GetComponentsInChildren<Renderer>();
+                    }
+                    foreach (Renderer child in PreviewRenderers)
+                    {
+                        if (child == null) continue;
+                        child.GetPropertyBlock(PreviewPropertyBlock);
+                        PreviewPropertyBlock.SetColor("_Color", Color.green);
+                        child.SetPropertyBlock(PreviewPropertyBlock);
+                    }
                 }
             }
             else
@@ -131,6 +155,7 @@ public class DensityHoe : IModApi
 
         private static float GetHoeActionRangeSq(ItemAction[] actions)
         {
+            if (actions == null) return 0;
             float range = 0;
             foreach (ItemAction action in actions)
                 if (action is ItemActionDensityHoe item)

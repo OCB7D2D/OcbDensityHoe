@@ -38,7 +38,7 @@ Only clone or download the repo if you know what you do!
 - Update density hoe code and rendering for 7 Days to Die V3.4
 - Update V3.4 XML configs and fix hoe ToolCategory
 - Fill missing localization translations
-- Guard density hoe previews from missing prefabs
+- Guard previews and avoid per-frame material instances
 - Validate density hoe requests on the server
 - Update XML patcher v8 with strict conditions and bounded includes
 - Improve terrain density averaging precision
