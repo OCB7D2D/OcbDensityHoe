@@ -42,6 +42,7 @@ Only clone or download the repo if you know what you do!
 - Validate hoe requests server-side, reject replays, and skip unchanged updates
 - Update XML patcher v8 with strict conditions and bounded includes
 - Improve terrain density averaging precision
+- Hold Shift during Fill Density to reduce nearby block density
 
 ### Version 0.6.1
 

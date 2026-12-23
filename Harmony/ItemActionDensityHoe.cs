@@ -72,6 +72,9 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         return (bool)player?.vp_FPController?.Player?.Crouch.Active;
     }
 
+    private static bool IsShiftPressed =>
+        Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
     // Execute the level averaging/filling action
     // Return `true` if action was executed
     private bool ExecuteDensityHoe(
@@ -80,8 +83,10 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         int actionIndex)
     {
         Vector3i position = hitInfo.hit.blockPos;
+        bool reduceDensity = ActionType == DensityAction.FillDensity &&
+            IsShiftPressed;
         List<BlockChangeInfo> changes = BuildDensityChanges(
-            invData.world, invData.holdingEntity, position);
+            invData.world, invData.holdingEntity, position, reduceDensity);
         if (changes.Count == 0) return true;
 
         if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
@@ -92,7 +97,8 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         {
             NetPackageOcbDensityHoe request =
                 NetPackageManager.GetPackage<NetPackageOcbDensityHoe>()
-                    .Setup(invData.holdingEntity.entityId, actionIndex, position);
+                    .Setup(invData.holdingEntity.entityId, actionIndex,
+                        position, reduceDensity);
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(request);
         }
 
@@ -103,7 +109,8 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
     }
 
     private List<BlockChangeInfo> BuildDensityChanges(
-        World world, EntityAlive holdingEntity, Vector3i position)
+        World world, EntityAlive holdingEntity, Vector3i position,
+        bool reduceDensity)
     {
         List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
         BlockValue BV = world.GetBlock(position);
@@ -155,10 +162,20 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
 
         if (ActionType == DensityAction.FillDensity)
         {
-            foreach (var change in changes)
-                change.density = (sbyte)((change.density
+            if (reduceDensity)
+            {
+                foreach (var change in changes)
+                    if (change.density < 0)
+                        change.density = (sbyte)((change.density - 1) / 2);
+            }
+            else
+            {
+                foreach (var change in changes)
+                {
                     // Do not fill up fully to leave top sticking out
-                    + /* MarchingCubes.DensityTerrainHi */ -55) / 2);
+                    change.density = (sbyte)((change.density - 55) / 2);
+                }
+            }
         }
 
         for (int i = changes.Count - 1; i >= 0; i--)
@@ -179,6 +196,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         EntityPlayer player,
         int actionIndex,
         Vector3i position,
+        bool reduceDensity,
         PlatformUserIdentifierAbs persistentPlayerId)
     {
         if (world == null || world.ChunkCache == null || gameManager == null ||
@@ -215,7 +233,7 @@ public class ItemActionDensityHoe : ItemActionDynamicMelee
         }
 
         List<BlockChangeInfo> changes = action.BuildDensityChanges(
-            world, player, position);
+            world, player, position, reduceDensity);
         if (changes.Count > 0)
             gameManager.SetBlocksRPC(changes, persistentPlayerId);
     }
@@ -301,16 +319,19 @@ public class NetPackageOcbDensityHoe : NetPackage
     private int entityId;
     private int actionIndex;
     private Vector3i blockPosition;
+    private bool reduceDensity;
 
     public override NetPackageDirection PackageDirection =>
         NetPackageDirection.ToServer;
 
     public NetPackageOcbDensityHoe Setup(
-        int _entityId, int _actionIndex, Vector3i _blockPosition)
+        int _entityId, int _actionIndex, Vector3i _blockPosition,
+        bool _reduceDensity)
     {
         entityId = _entityId;
         actionIndex = _actionIndex;
         blockPosition = _blockPosition;
+        reduceDensity = _reduceDensity;
         return this;
     }
 
@@ -320,6 +341,7 @@ public class NetPackageOcbDensityHoe : NetPackage
         actionIndex = reader.ReadInt32();
         blockPosition = new Vector3i(
             reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+        reduceDensity = reader.ReadBoolean();
     }
 
     public override void write(PooledBinaryWriter writer)
@@ -330,6 +352,7 @@ public class NetPackageOcbDensityHoe : NetPackage
         ((System.IO.BinaryWriter)writer).Write(blockPosition.x);
         ((System.IO.BinaryWriter)writer).Write(blockPosition.y);
         ((System.IO.BinaryWriter)writer).Write(blockPosition.z);
+        ((System.IO.BinaryWriter)writer).Write(reduceDensity);
     }
 
     public override void ProcessPackage(World world, GameManager callbacks)
@@ -350,6 +373,6 @@ public class NetPackageOcbDensityHoe : NetPackage
             return;
 
         action.ApplyServerRequest(world, callbacks, player, actionIndex,
-            blockPosition, Sender.PlatformId);
+            blockPosition, reduceDensity, Sender.PlatformId);
     }
 }

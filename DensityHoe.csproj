@@ -38,6 +38,10 @@
       <HintPath>$(PATH_7D2D_MANAGED)\%(Identity).dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(PATH_7D2D_MANAGED)\%(Identity).dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.AnimationModule">
       <HintPath>$(PATH_7D2D_MANAGED)\%(Identity).dll</HintPath>
       <Private>False</Private>
