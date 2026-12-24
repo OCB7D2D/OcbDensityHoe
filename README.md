@@ -1,4 +1,4 @@
-# OCB Density Hoe Mod - 7 Days to Die (V2.1) Addon
+# OCB Density Hoe Mod - 7 Days to Die (V3.4) Addon
 
 Harmony MOD (EAC needs to be off) that adds a Farming Hoe for
 terrain leveling. Beside the obvious use case, it has an
@@ -32,7 +32,7 @@ Only clone or download the repo if you know what you do!
 
 ## Changelog
 
-### Unreleased
+### Version 0.8.0
 
 - Use SDK-style MSBuild; derive versions from ModInfo.xml and rebuild on changes
 - Update density hoe code and rendering for 7 Days to Die V3.4
